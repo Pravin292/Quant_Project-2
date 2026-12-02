@@ -17,3 +17,10 @@
 
 ### Not included
 - AI annual-report explainer (M17, optional).
+
+## Unreleased
+
+### Changed
+- Model constants (scenarios, Monte Carlo, beta, debt and tax fallbacks, 3D grid) moved into `config.yaml`.
+- Defaults now report every fallback or limit they applied (`notes` in `/api/defaults`, shown in the dashboard).
+- The data refresh tracks every company that has a snapshot; the workflow can add a ticker.

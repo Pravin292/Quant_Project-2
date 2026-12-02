@@ -1,6 +1,6 @@
 """Fetch fresh data and write dated JSON snapshots for the main ticker and its peers.
 
-Usage: python scripts/refresh_snapshot.py [--print] [--tickers TCS.NS INFY.NS]
+Usage: python scripts/refresh_snapshot.py [--print] [--add RELIANCE.NS ...]
 Run from the repo root. Used by the daily GitHub Action (refresh-snapshot.yml).
 """
 
@@ -21,13 +21,20 @@ from dcf.exceptions import DataUnavailableError  # noqa: E402
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tickers", nargs="*", help="override tickers from config.yaml")
+    parser.add_argument(
+        "--add", nargs="*", default=[], help="tickers to start tracking (they stay refreshed)"
+    )
     parser.add_argument("--print", action="store_true", dest="show", help="print statement tables")
     args = parser.parse_args()
 
     cfg = yaml.safe_load((ROOT / "config.yaml").read_text())
-    tickers = args.tickers or [cfg["company"]["ticker"], *cfg["peers"]]
     out_dir = ROOT / cfg["paths"]["snapshots_dir"]
+    try:
+        tickers = loader.snapshot_universe(cfg, out_dir, args.add)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    requested = {t.strip().upper() for t in args.add}
     index_ticker = cfg["benchmark_index"]
 
     macro = loader.fetch_macro_inputs()
@@ -59,6 +66,8 @@ def main() -> int:
         except DataUnavailableError as exc:
             failures += 1
             print(f"FAILED {ticker}: {exc}", file=sys.stderr)
+            if ticker in requested:
+                return 1  # a company the user asked to add must not fail silently
     return 1 if failures == len(tickers) else 0
 
 

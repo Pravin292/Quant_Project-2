@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "30 12 * * *" # 18:00 IST, after the Indian market closes
   workflow_dispatch:
+    inputs:
+      tickers:
+        description: "Optional: extra tickers to start tracking, space separated (for example RELIANCE.NS)"
+        required: false
+        default: ""
   push:
     branches: [main]
     paths: [".github/workflows/refresh-snapshot.yml"] # also runs once whenever this workflow is edited
@@ -26,7 +31,10 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
-      - run: python scripts/refresh_snapshot.py
+      - name: Refresh every tracked company
+        env:
+          TICKERS: ${{ inputs.tickers }} # passed as data, never spliced into the command
+        run: python scripts/refresh_snapshot.py --add $TICKERS
       - name: Check the new data before publishing it
         run: pytest -q
       - name: Commit and push (Vercel redeploys from main)

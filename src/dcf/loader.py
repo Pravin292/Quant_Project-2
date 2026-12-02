@@ -28,6 +28,7 @@ from __future__ import annotations
 import io
 import json
 import math
+import re
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -560,6 +561,25 @@ def prune_snapshots(ticker: str, directory: str | Path, keep: int) -> list[Path]
     for path in old:
         path.unlink()
     return old
+
+
+_TICKER = re.compile(r"^[A-Za-z0-9._^&-]{1,20}$")
+
+
+def snapshot_universe(
+    cfg: dict[str, Any], directory: str | Path, extra: list[str] | None = None
+) -> list[str]:
+    """Every ticker the daily refresh keeps current, without duplicates, in a stable order.
+
+    The configured company and peers, plus every ticker that already has a snapshot file
+    (so a company added once stays refreshed), plus any ``extra`` tickers being added now.
+    """
+    wanted = [cfg["company"]["ticker"], *cfg["peers"], *list_snapshot_tickers(directory)]
+    wanted += [t.strip().upper() for t in extra or []]
+    bad = [t for t in wanted if not _TICKER.match(t)]
+    if bad:
+        raise ValueError(f"Not a valid ticker: {bad[0]!r}")
+    return list(dict.fromkeys(wanted))
 
 
 def list_snapshot_tickers(directory: str | Path) -> list[str]:

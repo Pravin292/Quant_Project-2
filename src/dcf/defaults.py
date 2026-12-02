@@ -6,7 +6,7 @@ The user can override every number in the app.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from dcf import historical, peers
@@ -21,7 +21,7 @@ from dcf.valuation import (
     ValuationContext,
     ValuationInputs,
 )
-from dcf.wacc import BetaResult, compute_wacc, default_wacc_inputs
+from dcf.wacc import BetaResult, compute_wacc, default_wacc_inputs_with_notes
 
 
 @dataclass(frozen=True)
@@ -30,10 +30,20 @@ class DefaultBundle:
     historical: historical.Historical
     beta: BetaResult
     sources: dict[str, str]
+    notes: list[str] = field(default_factory=list)  # defaults that were filled in or limited
 
 
-def _clamp(value: float, limits: list[float]) -> float:
-    return min(max(value, limits[0]), limits[1])
+def _clamp(
+    value: float, limits: list[float], label: str = "", notes: list[str] | None = None
+) -> float:
+    """Keep ``value`` inside ``limits``; say so in ``notes`` when it had to move."""
+    out = min(max(value, limits[0]), limits[1])
+    if notes is not None and label and out != value:
+        notes.append(
+            f"{label}: the data gave {value:.1%}, limited to {out:.1%} "
+            f"(the allowed range is {limits[0]:.0%} to {limits[1]:.0%})."
+        )
+    return out
 
 
 def fade(start: float, end: float, years: int) -> tuple[float, ...]:
@@ -63,19 +73,29 @@ def build_defaults(
                 f"Cannot derive a default for '{key}' from the data; upload more history."
             )
 
-    wacc_in, beta = default_wacc_inputs(snap, assumed_beta)
+    wacc_in, beta, notes = default_wacc_inputs_with_notes(snap, assumed_beta)
     wacc = compute_wacc(wacc_in).wacc
 
+    wanted = cfg["model"]["default_terminal_growth"]
     g_term = min(
-        cfg["model"]["default_terminal_growth"],
+        wanted,
         wacc_in.risk_free,
-        wacc - 0.02,
+        wacc - cfg["model"]["terminal_growth_gap_below_wacc"],
         b["terminal_growth"][1],
     )
-    g1 = _clamp(float(s["revenue_growth"]["mean"] or 0.0), b["revenue_growth"])
+    if g_term < wanted:
+        notes.append(
+            f"Terminal growth: {wanted:.1%} was lowered to {g_term:.2%} so that it stays within "
+            "the risk-free rate, the allowed maximum and below WACC."
+        )
+    g1 = _clamp(
+        float(s["revenue_growth"]["mean"] or 0.0), b["revenue_growth"], "Revenue growth", notes
+    )
     growth = tuple(_clamp(g, b["revenue_growth"]) for g in fade(g1, g_term, years))
-    margin = _clamp(float(s["ebit_margin"]["mean"] or 0.0), b["ebit_margin"])
-    tax = _clamp(float(s["tax_rate"]["latest"] or wacc_in.tax_rate), b["tax_rate"])
+    margin = _clamp(float(s["ebit_margin"]["mean"] or 0.0), b["ebit_margin"], "EBIT margin", notes)
+    tax = _clamp(
+        float(s["tax_rate"]["latest"] or wacc_in.tax_rate), b["tax_rate"], "Tax rate", notes
+    )
 
     base_revenue = latest_value(snap, "income", "revenue")
     if base_revenue is None:
@@ -85,9 +105,13 @@ def build_defaults(
         revenue_growth=growth,
         ebit_margin=(margin,) * years,
         tax_rate=tax,
-        da_pct=_clamp(float(s["da_pct"]["mean"] or 0.0), b["capex_pct"]),
-        capex_pct=_clamp(float(s["capex_pct"]["mean"] or 0.0), b["capex_pct"]),
-        nwc_pct=_clamp(float(s["nwc_pct"]["mean"] or 0.0), b["nwc_pct"]),
+        da_pct=_clamp(float(s["da_pct"]["mean"] or 0.0), b["capex_pct"], "D&A % of revenue", notes),
+        capex_pct=_clamp(
+            float(s["capex_pct"]["mean"] or 0.0), b["capex_pct"], "CapEx % of revenue", notes
+        ),
+        nwc_pct=_clamp(
+            float(s["nwc_pct"]["mean"] or 0.0), b["nwc_pct"], "Working capital % of revenue", notes
+        ),
     )
 
     shares_count, shares_fy = diluted_shares(snap)
@@ -112,10 +136,18 @@ def build_defaults(
         try:
             exit_multiple = peers.company_multiples(snap).ev_ebitda
             exit_src = "the company's own current EV/EBITDA"
+            notes.append(
+                "Exit multiple: no peers were available, so the company's own EV/EBITDA was used."
+            )
         except DataUnavailableError:
             exit_multiple = None
-    if exit_multiple is not None:
-        exit_multiple = min(exit_multiple, 100.0)
+            notes.append(
+                "Exit multiple: not available, so the exit-multiple cross-check is skipped."
+            )
+    cap = cfg["model"]["exit_multiple_cap"]
+    if exit_multiple is not None and exit_multiple > cap:
+        notes.append(f"Exit multiple: {exit_multiple:.1f}x was limited to {cap}x.")
+        exit_multiple = float(cap)
 
     roics = [r for r in h.roic if r is not None]
     ctx = ValuationContext(
@@ -148,4 +180,4 @@ def build_defaults(
         + str(snap["market"].get("price_date")),
         **{f"wacc.{k}": v for k, v in wacc_in.sources.items()},
     }
-    return DefaultBundle(inputs, h, beta, sources)
+    return DefaultBundle(inputs, h, beta, sources, notes)

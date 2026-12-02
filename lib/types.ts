@@ -54,6 +54,7 @@ export interface Defaults {
   company: Company;
   assumptions: Assumptions;
   sources: Record<string, string>;
+  notes: string[]; // defaults that were filled in or limited
   price: { price: number; as_of: string; source: string; fallback: boolean };
   week_52: { week52_low: number | null; week52_high: number | null };
   bounds: Record<string, [number, number]>;

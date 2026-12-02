@@ -14,11 +14,12 @@ The output is only as good as the input ranges; the UI says so.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
 
+from dcf.config import load_config
 from dcf.exceptions import InvalidAssumptionError
 from dcf.valuation import ValuationInputs, run_valuation
 
@@ -29,15 +30,20 @@ CAVEAT = (
 PERCENTILES = (5, 25, 50, 75, 95)
 
 
+def _mc(key: str) -> Any:
+    """A default from the ``monte_carlo`` section of config.yaml."""
+    return field(default_factory=lambda: load_config()["monte_carlo"][key])
+
+
 @dataclass(frozen=True)
 class McSettings:
-    runs: int = 10_000
-    seed: int = 42
-    growth_swing: float = 0.015  # half-range of the revenue-growth shift
-    margin_swing: float = 0.015
-    wacc_sd: float = 0.01
-    terminal_growth_swing: float = 0.01
-    bins: int = 40
+    runs: int = _mc("runs")
+    seed: int = _mc("seed")
+    growth_swing: float = _mc("growth_swing")  # half-range of the revenue-growth shift
+    margin_swing: float = _mc("margin_swing")
+    wacc_sd: float = _mc("wacc_sd")
+    terminal_growth_swing: float = _mc("terminal_growth_swing")
+    bins: int = _mc("bins")
 
 
 def _triangular(
@@ -142,5 +148,10 @@ def settings_from_context(
     growth_swing: float, margin_swing: float, beta_std_error: float | None, erp: float, **kw: Any
 ) -> McSettings:
     """Ranges tied to history: swings come from the scenario spread, WACC sd from beta's SE."""
-    wacc_sd = max(0.0025, (beta_std_error or 0.0) * erp) if beta_std_error else 0.01
+    cfg = load_config()["monte_carlo"]
+    wacc_sd = (
+        max(cfg["wacc_sd_floor"], (beta_std_error or 0.0) * erp)
+        if beta_std_error
+        else cfg["wacc_sd"]
+    )
     return McSettings(growth_swing=growth_swing, margin_swing=margin_swing, wacc_sd=wacc_sd, **kw)

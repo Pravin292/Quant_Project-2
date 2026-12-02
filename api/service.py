@@ -50,7 +50,8 @@ def snapshot(ticker: str) -> Snapshot:
     available = loader.list_snapshot_tickers(snapshots_dir())
     if ticker not in available:
         raise DataUnavailableError(
-            f"No data for {ticker}. Available tickers: {', '.join(available)}."
+            f"No data for {ticker}. Available tickers: {', '.join(available)}. "
+            "To add a company, run the 'Refresh data snapshot' workflow on GitHub with its ticker."
         )
     return loader.load_snapshot(ticker, snapshots_dir())
 
@@ -100,6 +101,7 @@ def default_bundle(ticker: str) -> dict[str, Any]:
         "company": company(ticker),
         "assumptions": {**asdict(bundle.inputs), "ticker": ticker},
         "sources": bundle.sources,
+        "notes": bundle.notes,
         "price": quote,
         "week_52": {k: snap["market"].get(k) for k in ("week52_low", "week52_high")},
         "beta": bundle.beta,
@@ -147,6 +149,7 @@ def upload_bundle(data: bytes) -> dict[str, Any]:
         },
         "assumptions": {**asdict(bundle.inputs), "ticker": None},
         "sources": bundle.sources,
+        "notes": bundle.notes,
         "price": {
             "price": snap["market"].get("price"),
             "as_of": snap["fetched_at"],

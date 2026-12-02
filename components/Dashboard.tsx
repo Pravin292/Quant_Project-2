@@ -227,6 +227,16 @@ function Model({
         </div>
         {error && <Notice kind="error">{error}</Notice>}
         {exportError && <Notice kind="error">{exportError}</Notice>}
+        {defaults.notes.length > 0 && (
+          <Notice kind="warn">
+            Some defaults were filled in or limited:
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              {defaults.notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+          </Notice>
+        )}
         {uploaded && (
           <Notice kind="warn">
             Uploaded data: {uploaded.company.quality_warnings.join(" ")} Beta starts at 1, and scenario and Monte Carlo

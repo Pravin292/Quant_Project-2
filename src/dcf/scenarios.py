@@ -11,15 +11,17 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Any
 
+from dcf.config import load_config
 from dcf.exceptions import InvalidAssumptionError
 from dcf.historical import Historical
 from dcf.valuation import TerminalInputs, ValuationInputs, run_valuation
 
 NAMES = ("bear", "base", "bull")
-DEFAULT_PROBABILITIES = {"bear": 0.25, "base": 0.50, "bull": 0.25}
-GROWTH_FLOOR, GROWTH_CAP = 0.015, 0.05
-MARGIN_FLOOR, MARGIN_CAP = 0.015, 0.05
-TERMINAL_GROWTH_SWING = 0.005
+_CFG = load_config()["scenarios"]  # all values live in config.yaml
+DEFAULT_PROBABILITIES: dict[str, float] = dict(_CFG["probabilities"])
+GROWTH_FLOOR, GROWTH_CAP = _CFG["growth_swing"]
+MARGIN_FLOOR, MARGIN_CAP = _CFG["margin_swing"]
+TERMINAL_GROWTH_SWING: float = _CFG["terminal_growth_swing"]
 
 
 @dataclass(frozen=True)

@@ -60,7 +60,7 @@ function TickerField({ current, tickers, onTicker }: { current: string; tickers:
         e.preventDefault();
         const typed = text.trim().toUpperCase();
         const match = tickers.find((t) => t === typed || t === `${typed}.NS`);
-        if (!match) return setError(`No data for ${typed || "that ticker"}. Try ${tickers.join(", ")}.`);
+        if (!match) return setError(`No data for ${typed || "that ticker"}. Try ${tickers.join(", ")}. To add a company, run the “Refresh data snapshot” workflow on GitHub with its ticker.`);
         setError(null);
         if (match !== current) onTicker(match);
         else setText(match);

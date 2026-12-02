@@ -16,11 +16,15 @@ from typing import Any
 
 import numpy as np
 
+from dcf.config import load_config
 from dcf.exceptions import DataUnavailableError, InvalidAssumptionError
 from dcf.loader import Snapshot, latest_value
 
-Z_95 = 1.96  # normal approximation of the 95% t-value (about 260 weekly observations)
-BLUME_WEIGHT = 2.0 / 3.0  # adjusted beta = 2/3 x raw + 1/3 x 1
+_CFG = load_config()["wacc"]  # all values live in config.yaml
+Z_95: float = _CFG["z_95"]  # normal approximation of the 95% t-value (about 260 observations)
+BLUME_WEIGHT: float = _CFG["blume_weight_raw"]  # adjusted beta = 2/3 x raw + 1/3 x 1
+COST_OF_DEBT_CAP: float = _CFG["cost_of_debt_cap"]
+TAX_RATE_FALLBACK: float = _CFG["tax_rate_fallback"]
 
 
 @dataclass(frozen=True)
@@ -154,6 +158,15 @@ def default_wacc_inputs(
 
     ``assumed_beta`` is used only when the data has no price history (an Excel upload).
     """
+    inputs, beta, _ = default_wacc_inputs_with_notes(snap, assumed_beta)
+    return inputs, beta
+
+
+def default_wacc_inputs_with_notes(
+    snap: Snapshot, assumed_beta: float | None = None
+) -> tuple[WaccInputs, BetaResult, list[str]]:
+    """Same as ``default_wacc_inputs``, plus a plain sentence for every fallback that was used."""
+    notes: list[str] = []
     macro = snap.get("macro", {})
     if "risk_free" not in macro or "equity_risk_premium" not in macro:
         raise DataUnavailableError(
@@ -164,6 +177,7 @@ def default_wacc_inputs(
     if assumed_beta is not None and assumed:
         b = assumed_beta
         beta = BetaResult(b, b, 0.0, b, b, 0.0, 0, None, None)
+        notes.append(f"Beta: no price history, so {b:g} (the market average) was assumed.")
     else:
         beta = beta_from_snapshot(snap)
 
@@ -180,15 +194,34 @@ def default_wacc_inputs(
         1, len([d for d in debts if d is not None])
     )
     if interest and avg_debt > 0:
-        kd = min(max(interest / avg_debt, 0.0), 0.20)
-        kd_src = "derived: latest interest expense / average total debt (capped at 20%)"
+        raw_kd = interest / avg_debt
+        kd = min(max(raw_kd, 0.0), COST_OF_DEBT_CAP)
+        kd_src = (
+            "derived: latest interest expense / average total debt "
+            f"(capped at {COST_OF_DEBT_CAP:.0%})"
+        )
+        if kd != raw_kd:
+            notes.append(
+                f"Cost of debt: interest divided by debt was {raw_kd:.1%}, "
+                f"limited to {kd:.1%} (the allowed range is 0% to {COST_OF_DEBT_CAP:.0%})."
+            )
     else:
         kd = rf["value"]
         kd_src = "no debt or interest reported; set to the risk-free rate (weight is ~0)"
+        notes.append(
+            "Cost of debt: no interest or debt was reported, so the risk-free rate was used "
+            "(it has almost no weight)."
+        )
 
     pbt = latest_value(snap, "income", "pretax_income")
     tax = latest_value(snap, "income", "tax_provision")
-    tax_rate = tax / pbt if pbt and tax is not None and pbt > 0 else 0.25
+    if pbt and tax is not None and pbt > 0:
+        tax_rate = tax / pbt
+    else:
+        tax_rate = TAX_RATE_FALLBACK
+        notes.append(
+            f"Tax rate: no usable tax figures, so {TAX_RATE_FALLBACK:.0%} was used in the WACC."
+        )
     snap_date = snap["fetched_at"][:10]
     sources = {
         "risk_free": f"{rf['source']}; {rf['as_of']}",
@@ -214,4 +247,4 @@ def default_wacc_inputs(
         tax_rate=tax_rate,
         sources=sources,
     )
-    return inputs, beta
+    return inputs, beta, notes

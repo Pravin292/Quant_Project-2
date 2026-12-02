@@ -124,4 +124,4 @@ Next.js, React, TypeScript, Tailwind CSS, Recharts, three.js; GitHub Actions; Ve
 ## More
 
 [SPEC.md](SPEC.md) · [CHANGELOG.md](CHANGELOG.md) · [PROGRESS.md](PROGRESS.md) ·
-[final checklist](docs/final_checklist.md) · [license](LICENSE)
+[final checklist](docs/final_checklist.md) · [hardcoding report](docs/hardcoding_report.md) · [license](LICENSE)

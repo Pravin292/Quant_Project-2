@@ -21,6 +21,8 @@ model:
   forecast_years: 5
   discounting: "end_of_year" # or "mid_year"
   default_terminal_growth: 0.05 # capped at the risk-free rate and below WACC when defaults are built
+  terminal_growth_gap_below_wacc: 0.02 # default terminal growth stays at least this far below WACC
+  exit_multiple_cap: 100 # largest EV/EBITDA used as a default exit multiple
   lease_treatment: "debt" # leases treated as debt in the bridge (documented in README)
 
 # Hard bounds enforced on every assumption (SPEC section 16, Security).
@@ -43,9 +45,38 @@ warnings:
   fair_value_ratio_high: 2.0
   fair_value_ratio_low: 0.5
 
+# Bear / base / bull. The growth and margin shifts are half the historical spread, kept
+# between the floor and the cap (decimals: 0.015 = 1.5 percentage points).
+scenarios:
+  probabilities: { bear: 0.25, base: 0.50, bull: 0.25 }
+  growth_swing: [0.015, 0.05] # floor, cap
+  margin_swing: [0.015, 0.05] # floor, cap
+  terminal_growth_swing: 0.005
+
+# Monte Carlo draws. The growth and margin swings are replaced by the scenario spread of the
+# company when it has history; wacc_sd comes from beta's standard error when available.
 monte_carlo:
   runs: 10000
   seed: 42
+  bins: 40
+  growth_swing: 0.015
+  margin_swing: 0.015
+  wacc_sd: 0.01 # used when beta's standard error is unknown
+  wacc_sd_floor: 0.0025
+  terminal_growth_swing: 0.01
+
+# Textbook constants and safety limits for the discount rate.
+wacc:
+  blume_weight_raw: 0.6666666666666666 # adjusted beta = 2/3 x raw + 1/3 x 1
+  z_95: 1.96 # 95% range of beta = slope +/- z x standard error
+  cost_of_debt_cap: 0.20
+  tax_rate_fallback: 0.25 # used only when the data has no usable tax figures
+
+# The 3D valuation surface: WACC and terminal growth steps around the current case.
+surface:
+  wacc_half_width: 0.03
+  growth_half_width: 0.02
+  step: 0.0025
 
 api:
   max_request_bytes: 100000
