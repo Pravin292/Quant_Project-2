@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
@@ -64,9 +65,9 @@ def test_defaults_on_committed_tcs_snapshot() -> None:
     assert i.operating.base_revenue == s["income"]["revenue"][s["fiscal_years"][-1]]
     assert i.operating.revenue_growth[-1] == pytest.approx(i.terminal.growth)  # fades to terminal
     assert i.terminal.growth <= i.wacc.risk_free
-    assert i.bridge.diluted_shares == pytest.approx(
-        s["shares"]["diluted_average"][s["fiscal_years"][-1]] / loader.CRORE
-    )
+    # The newest fiscal year can lack a diluted share count (Yahoo often publishes the
+    # statements before the share figure), so compare with the loader's own fallback.
+    assert i.bridge.diluted_shares == pytest.approx(loader.diluted_shares(s)[0] / loader.CRORE)
     assert i.terminal.exit_multiple is not None
     assert "peer" in bundle.sources["exit_multiple"]
     r = valuation.run_valuation(i)
@@ -86,3 +87,27 @@ def test_defaults_fail_clearly_without_history() -> None:
         s["income"]["revenue"][fy] = None
     with pytest.raises(DataUnavailableError):
         defaults.build_defaults(s)
+
+
+def test_defaults_when_latest_diluted_shares_missing(tmp_path: Path) -> None:
+    """A refresh where the newest year has no diluted share count must still build defaults.
+
+    Regression for the daily refresh failing with ``None / float``: the share count falls
+    back to the most recent fiscal year that has one.
+    """
+    for path in (ROOT / "data" / "snapshots").glob("*.json"):
+        (tmp_path / path.name).write_bytes(path.read_bytes())
+    tcs = loader.latest_snapshot_path("TCS.NS", tmp_path)
+    s = loader.load_snapshot("TCS.NS", tmp_path)
+    latest, previous = s["fiscal_years"][-1], s["fiscal_years"][-2]
+    s["shares"]["diluted_average"][latest] = None
+    s["shares"]["diluted_average"][previous] = s["shares"]["diluted_average"][previous] or 3.6e9
+    tcs.write_text(json.dumps(s))
+
+    s = loader.load_snapshot("TCS.NS", tmp_path)
+    bundle = defaults.build_defaults(s, peers_dir=tmp_path)
+    assert bundle.inputs.bridge.diluted_shares == pytest.approx(
+        s["shares"]["diluted_average"][previous] / loader.CRORE
+    )
+    assert previous in bundle.sources["diluted_shares"]
+    assert valuation.run_valuation(bundle.inputs).fair_value_per_share > 0
