@@ -27,6 +27,25 @@ export async function request<T>(path: string, body?: unknown, signal?: AbortSig
   return payload as T;
 }
 
+const SHARE_MS = 20_000;
+const shared = new Map<string, { at: number; promise: Promise<unknown> }>();
+
+/**
+ * One network call for identical requests made close together (the ticker tape and the Peers tab ask for
+ * the same peers; the opening and the model ask for the same valuation). Failures are never kept, and
+ * results are only reused for a few seconds, so a slider move always gets a fresh answer.
+ */
+function requestShared<T>(target: string, json: string): Promise<T> {
+  const key = `${target} ${json}`;
+  const hit = shared.get(key);
+  if (hit && Date.now() - hit.at < SHARE_MS) return hit.promise as Promise<T>;
+  const promise = request<T>(target, json ? JSON.parse(json) : undefined);
+  shared.set(key, { at: Date.now(), promise });
+  promise.catch(() => shared.delete(key));
+  if (shared.size > 60) shared.delete(shared.keys().next().value as string);
+  return promise;
+}
+
 export interface Query<T> {
   data: T | null;
   error: string | null;
@@ -49,7 +68,7 @@ export function useApi<T>(path: string | null, body?: unknown): Query<T> {
     const target = key.slice(0, split);
     const json = key.slice(split + 1);
     const controller = new AbortController();
-    request<T>(target, json ? JSON.parse(json) : undefined, controller.signal)
+    requestShared<T>(target, json)
       .then((data) => setState({ key, data, error: null }))
       .catch((error: Error) => {
         if (!controller.signal.aborted) {

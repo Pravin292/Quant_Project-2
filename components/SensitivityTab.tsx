@@ -7,7 +7,7 @@ import { TornadoChart } from "./charts";
 import SurfaceCard from "./SurfaceCard";
 import { Card, Notice, Skeleton, Table } from "./ui";
 
-/** Blue above the market price, orange below, stronger the further away (full at 50%). */
+/** Green above the market price, red below, stronger the further away (full at 50%). */
 function shade(value: number | null, price: number | null): string | undefined {
   if (value === null || !price) return undefined;
   const gap = value / price - 1;
@@ -64,7 +64,7 @@ export default function SensitivityTab({ assumptions }: { assumptions: Assumptio
   if (error) return <Notice kind="error">{error}</Notice>;
   if (!grids.data || !tornado.data) return <Skeleton />;
   const base = tornado.data.base_fair_value;
-  const note = `Fair value per share. Blue is above the market price of ${rupees(price)}, orange below. The outlined cell is the current case; a dash means growth is not below WACC.`;
+  const note = `Fair value per share. Green is above the market price of ${rupees(price)}, red below. The outlined cell is the current case; a dash means growth is not below WACC.`;
   return (
     <div className={`space-y-4 ${grids.loading || tornado.loading ? "opacity-60" : ""}`}>
       <SurfaceCard assumptions={assumptions} height={480} />

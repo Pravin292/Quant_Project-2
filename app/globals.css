@@ -1,51 +1,32 @@
 @import "tailwindcss";
 
+/*
+  Design system: "Cobalt night".
+  Surfaces are deep navy; cobalt is the interface colour; gold is reserved for the model's own
+  value; green and red keep their market meaning (above / below the price).
+*/
 :root {
   color-scheme: light;
-  --page: #eef1f8;
+  --page: #f3f6fc;
   --surface: #ffffff;
   --surface-solid: #ffffff;
-  --glass: rgb(255 255 255 / 0.78);
-  --ink: #0c1020;
-  --ink-2: #4c5369;
-  --line: #dbe0ec;
-  --glow-1: rgb(42 120 214 / 0.22);
-  --glow-2: rgb(27 175 122 / 0.14);
-  --stage-1: #ffffff;
-  --stage-2: #e4e9f5;
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --neutral: #8b90a0;
-  --warn-bg: #fff4d6;
+  --raised: #eef2fb;
+  --glass: rgb(255 255 255 / 0.92);
+  --ink: #0b1b3a;
+  --ink-2: #4a5b80;
+  --line: #dbe3f3;
+  --brand: #5b3df5; /* interface: indigo */
+  --brand-soft: rgb(91 61 245 / 0.1);
+  --gold: #f5b82e; /* fills for the model's value */
+  --stage-2: #e6ecfb;
+  --series-1: #0a8a60; /* above the market price */
+  --series-2: #d92a46; /* below the market price */
+  --series-3: #a66b00; /* the model's value (text and lines) */
+  --neutral: #8a9bc2;
+  --warn-bg: #fff6dd;
   --warn-line: #d99a00;
-  --error-bg: #fde8e8;
-  --error-line: #d03b3b;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #070a14;
-    --surface: #111729;
-    --surface-solid: #111729;
-    --glass: rgb(20 27 48 / 0.66);
-    --ink: #eef1f8;
-    --ink-2: #a8b0c8;
-    --line: #28314d;
-    --glow-1: rgb(57 135 229 / 0.28);
-    --glow-2: rgb(25 158 112 / 0.18);
-    --stage-1: #182142;
-    --stage-2: #0a0e1c;
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --neutral: #858ca3;
-    --warn-bg: #2e2712;
-    --warn-line: #c98500;
-    --error-bg: #35171d;
-    --error-line: #e66767;
-  }
+  --error-bg: #fde8ec;
+  --error-line: #d92d4a;
 }
 
 @theme inline {
@@ -53,34 +34,68 @@
   --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
 }
 
+html {
+  scroll-behavior: smooth;
+  background: var(--page);
+}
+
 body {
   background:
-    radial-gradient(60rem 32rem at 8% -6%, var(--glow-1), transparent 70%),
-    radial-gradient(48rem 28rem at 100% 4%, var(--glow-2), transparent 70%), var(--page);
+    radial-gradient(52rem 34rem at 92% -8%, rgb(91 61 245 / 0.11), transparent 70%),
+    radial-gradient(44rem 30rem at -6% 18%, rgb(15 165 115 / 0.09), transparent 70%),
+    radial-gradient(40rem 26rem at 60% 112%, rgb(245 184 46 / 0.12), transparent 70%), var(--page);
   background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-body), system-ui, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1,
 h2,
-.display {
-  font-family: var(--font-heading), var(--font-body), system-ui, sans-serif;
-  letter-spacing: -0.015em;
+h3 {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+/*
+  Numeric scale. Figures of the same rank always share one size; rank is the only thing that changes it.
+  hero: the one headline figure on a screen   xl: paired comparison figures   lg: stat tiles   md: inline readouts
+*/
+.num-hero,
+.num-xl,
+.num-lg,
+.num-md {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.num-hero {
+  font-size: clamp(3rem, 7vw, 5rem);
+}
+.num-xl {
+  font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+}
+.num-lg {
+  font-size: 1.75rem;
+}
+.num-md {
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
 }
 
 .panel {
   border: 1px solid var(--line);
   border-radius: 1rem;
   background: var(--glass);
-  backdrop-filter: blur(14px);
   box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.04) inset,
-    0 18px 40px -28px rgb(6 10 30 / 0.55);
+    0 1px 2px rgb(11 27 58 / 0.04),
+    0 18px 40px -26px rgb(91 61 245 / 0.28);
 }
 
 .stage {
-  background: radial-gradient(120% 100% at 50% 0%, var(--stage-1), var(--stage-2));
+  background: radial-gradient(120% 100% at 50% 0%, #ffffff, var(--stage-2));
   border: 1px solid var(--line);
   cursor: grab;
 }
@@ -91,38 +106,45 @@ h2,
 
 .chip {
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--glass);
-  padding: 0.3rem 0.8rem;
-  font-size: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--raised);
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 500;
   transition:
     border-color 0.15s,
-    transform 0.15s;
+    background 0.15s;
 }
 
 .chip:hover:not(:disabled) {
-  border-color: var(--series-1);
-  transform: translateY(-1px);
+  border-color: var(--brand);
 }
 
 .chip[aria-pressed="true"],
 .chip-solid {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--surface-solid);
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.chip-solid:hover:not(:disabled) {
+  background: #4a2fe0;
 }
 
 .rise {
-  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 @keyframes rise {
   from {
-    transform: translateY(10px); /* movement only: content is never invisible */
+    transform: translateY(8px); /* movement only: content is never invisible */
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .rise {
     animation: none;
   }
@@ -132,12 +154,17 @@ h2,
 }
 
 input[type="range"] {
-  accent-color: var(--series-1);
+  accent-color: var(--brand);
   height: 1.5rem; /* comfortable touch target */
 }
 
+input[type="text"],
+input[list] {
+  color: var(--ink);
+}
+
 :focus-visible {
-  outline: 2px solid var(--series-1);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 

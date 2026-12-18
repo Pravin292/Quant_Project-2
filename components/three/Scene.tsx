@@ -25,14 +25,13 @@ export interface Palette {
   dark: boolean;
 }
 
+const PALETTE: Palette = { above: "#17c98b", below: "#ff4d6a", neutral: "#a9b6d2", line: "#d4ddef", ink: "#0b1b3a", dark: false };
+
 export function usePalette(): Palette {
-  const dark = useMedia("(prefers-color-scheme: dark)");
-  return dark
-    ? { above: "#3987e5", below: "#d95926", neutral: "#5d6270", line: "#3a4258", ink: "#f0efec", dark }
-    : { above: "#2a78d6", below: "#eb6834", neutral: "#c3c5cc", line: "#c9ced9", ink: "#0b0b0b", dark };
+  return PALETTE;
 }
 
-class Fallback extends Component<{ children: ReactNode }, { failed: boolean }> {
+export class Fallback extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };

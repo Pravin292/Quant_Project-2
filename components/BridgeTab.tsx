@@ -19,7 +19,7 @@ export default function BridgeTab({ defaults, valuation: v, shares }: { defaults
   ];
   return (
     <div className="space-y-4">
-      <Card title="From cash flows to equity value (₹ crore)" note="Blue adds value, orange subtracts, grey is a total.">
+      <Card title="From cash flows to equity value (₹ crore)" note="Green adds value, red subtracts, grey is a total.">
         <Waterfall steps={steps} format={(x) => num(x)} />
       </Card>
       <Card title="Bridge table">

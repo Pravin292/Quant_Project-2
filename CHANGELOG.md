@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Frontend redesigned: bright finance palette (indigo, gold for the model, green and red for market direction), one typeface, and a fixed numeric type scale.
+- New 3D opening: a candlestick chart builds itself while the data loads, then an iris reveals the site and the valuation landscape rises as a 3D skyline.
+- New shell: command bar, icon rail, assumptions drawer; Overview with headline figures and a 3D range tower. React Bits components added under `components/reactbits/`.
+- Fixed: console errors from a drei `Html` overlay, API rate-limit hits from duplicate requests (identical requests are now shared for 20 s), and the Next.js root warning (`turbopack.root`).
+- Tests: e2e covers the intro, skip, scenario switch, assumptions drawer and loading another company.
+
 ## 1.0.0 (28 November 2026)
 
 ### Added

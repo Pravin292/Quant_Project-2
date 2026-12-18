@@ -21,13 +21,20 @@ export default function Label({
     canvas.width = Math.ceil(draw.measureText(text).width) + 40;
     canvas.height = 72;
     draw.font = font; // resizing the canvas resets the context
-    draw.fillStyle = dark ? "rgba(17,23,41,0.9)" : "rgba(255,255,255,0.92)";
+    draw.fillStyle = dark ? "rgba(11,27,58,0.92)" : "rgba(255,255,255,0.96)";
     draw.beginPath();
     draw.roundRect(0, 0, canvas.width, canvas.height, 18);
     draw.fill();
-    draw.fillStyle = dark ? "#eef1f8" : "#0c1020";
+    draw.fillStyle = dark ? "#ffffff" : "#0b1b3a";
     draw.textBaseline = "middle";
     draw.fillText(text, 20, 38);
+    if (!dark) {
+      draw.strokeStyle = "#c9d4ec";
+      draw.lineWidth = 3;
+      draw.beginPath();
+      draw.roundRect(1.5, 1.5, canvas.width - 3, canvas.height - 3, 17);
+      draw.stroke();
+    }
     const t = new THREE.CanvasTexture(canvas);
     t.colorSpace = THREE.SRGBColorSpace;
     return { texture: t, ratio: canvas.width / canvas.height };

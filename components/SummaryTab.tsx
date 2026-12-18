@@ -1,14 +1,20 @@
 "use client";
 
+import dynamic from "next/dynamic";
+
 import { useApi } from "@/lib/api";
-import { crore, pct, rupees } from "@/lib/format";
+import { crore, day, num, pct, rupees, signedPct } from "@/lib/format";
 import type { Assumptions, Defaults, Probabilities, ReverseDcf, Scenarios, Valuation } from "@/lib/types";
+import CountUp from "./reactbits/CountUp";
 import FootballField from "./FootballField";
 import ScenarioCard from "./ScenarioCard";
-import SurfaceCard from "./SurfaceCard";
-import { Card, Notice, Table } from "./ui";
+import { Card, Notice, Skeleton, Stat, Table } from "./ui";
+
+const RangeTower = dynamic(() => import("./three/RangeTower"), { ssr: false, loading: () => <Skeleton rows={3} /> });
 
 export default function SummaryTab({
+  defaults,
+  scenario,
   assumptions,
   valuation: v,
   scenarios,
@@ -17,6 +23,8 @@ export default function SummaryTab({
   week52,
   ticker,
 }: {
+  defaults: Defaults;
+  scenario: string;
   assumptions: Assumptions;
   valuation: Valuation;
   scenarios: Scenarios | null;
@@ -29,7 +37,40 @@ export default function SummaryTab({
   const op = assumptions.operating;
   return (
     <div className="space-y-4">
-      <SurfaceCard assumptions={assumptions} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+        <Stat
+          tone="gold"
+          label={`Fair value, ${scenario} case`}
+          value={<CountUp to={v.fair_value_per_share} prefix="₹" separator="," duration={0.8} trigger="load" decimals={0} />}
+          sub="per share"
+          source={`Computed from the assumptions shown. ${defaults.sources.bridge}`}
+        />
+        <Stat
+          label="Market price"
+          value={rupees(v.price)}
+          sub={`${defaults.price.fallback ? "Saved" : "Live"} quote, ${day(defaults.price.as_of)}`}
+          source={`${defaults.price.source}; ${defaults.price.as_of}`}
+        />
+        <Stat tone={v.upside !== null && v.upside >= 0 ? "gain" : "loss"} label="Model vs market" value={signedPct(v.upside)} sub={v.upside !== null && v.upside >= 0 ? "model above price" : "model below price"} />
+        <Stat label="WACC" value={pct(v.wacc_used, 2)} sub={`Cost of equity ${pct(v.wacc.cost_of_equity, 2)}`} />
+        <Stat label="Enterprise value" value={`₹${num(v.enterprise_value / 100000, 2)} L cr`} sub={crore(v.enterprise_value)} />
+        <Stat label="Terminal value share" value={pct(v.terminal_value_share, 0)} sub="of enterprise value" />
+      </div>
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <Card
+          title="Model value against the market"
+          note={`The column is the 52-week range${week52.week52_low !== null ? ` (${rupees(week52.week52_low)} to ${rupees(week52.week52_high)})` : ""}. The gold disc is the model, the grey disc the market price, and the bar between them is the gap. Drag to rotate.`}
+        >
+          <RangeTower fair={v.fair_value_per_share} price={v.price} low={week52.week52_low} high={week52.week52_high} />
+        </Card>
+        <div className="space-y-4">
+          <ScenarioCard scenarios={scenarios} probabilities={probabilities} onProbabilities={onProbabilities} />
+          <Card title="What is the price assuming? (reverse DCF)">
+            <p className="text-sm leading-relaxed">{reverse.error ?? (reverse.loading ? "Solving…" : reverse.data?.message)}</p>
+          </Card>
+        </div>
+      </div>
 
       {v.warnings.length > 0 && (
         <div className="space-y-2">
@@ -62,9 +103,6 @@ export default function SummaryTab({
         </Card>
         <div className="space-y-4">
           <ScenarioCard scenarios={scenarios} probabilities={probabilities} onProbabilities={onProbabilities} />
-          <Card title="What is the price assuming? (reverse DCF)">
-            <p className="text-sm">{reverse.error ?? (reverse.loading ? "Solving…" : reverse.data?.message)}</p>
-          </Card>
           <Card title="Cross-checks, per share">
             <Table
               head={["Method", "Value"]}

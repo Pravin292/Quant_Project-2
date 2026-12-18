@@ -11,7 +11,9 @@ assumption. Python engine, FastAPI, Next.js, one Vercel project.
 **Live:** https://quant-project-2.vercel.app · **API docs:** https://quant-project-2.vercel.app/api/docs ·
 **Case study:** [docs/case_study.pdf](docs/case_study.pdf)
 
-![Summary screen: model value against the market price and a 3D valuation surface](docs/screenshots/summary.jpg)
+![Opening: the valuation landscape as a 3D skyline](docs/screenshots/landing.jpg)
+
+![Overview: headline figures, the 3D range tower and scenarios](docs/screenshots/summary.jpg)
 
 > Educational project. Model outputs are estimates based on stated assumptions and public data,
 > not investment, tax or financial advice.

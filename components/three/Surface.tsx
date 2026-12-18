@@ -31,7 +31,7 @@ function layout(grid: Grid, price: number | null): Layout {
   };
 }
 
-/** Neutral at the market price, blue above, orange below (full strength 50% away). */
+/** Neutral at the market price, green above, red below (full strength 50% away). */
 function colourFor(value: number, price: number | null, p: Palette): THREE.Color {
   const gap = price ? value / price - 1 : 0;
   const strength = Math.min(Math.abs(gap) / 0.5, 1);
